@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>🔥 Fire Protection – Consultant Tool</title>
+
+<style>
+body{
+margin:0;
+font-family:Segoe UI;
+background:#020617;
+color:#e5e7eb;
+direction:rtl
+}
+
+header{
+padding:15px;
+border-bottom:2px solid #ef4444
+}
+
+.container{
+padding:15px;
+max-width:1200px;
+margin:auto
+}
+
+.card{
+background:#111827;
+border-radius:14px;
+padding:20px;
+margin-bottom:20px
+}
+
+/* تنظيم الخانات */
+.grid{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:14px
+}
+
+input,select{
+padding:12px;
+border-radius:10px;
+border:1px solid #1f2937;
+background:#020617;
+color:#fff;
+font-size:15px
+}
+
+input::placeholder{
+color:#6b7280
+}
+
+button{
+padding:14px;
+background:#ef4444;
+border:none;
+border-radius:10px;
+color:white;
+font-size:16px;
+width:100%;
+cursor:pointer
+}
+
+.result{
+background:#f9fafb;
+color:#020617;
+padding:18px;
+border-radius:14px
+}
+
+/* Footer حقوق الملكية */
+.footer{
+text-align:center;
+padding:15px;
+color:#9ca3af;
+font-size:14px;
+border-top:1px solid #1f2937;
+margin-top:30px
+}
+/* Support Button */
+.support-btn{
+position:fixed;
+top:15px;
+left:15px;
+background:#ef4444;
+color:white;
+padding:8px 14px;
+border-radius:20px;
+font-size:14px;
+cursor:pointer;
+box-shadow:0 4px 10px rgba(0,0,0,0.4);
+z-index:999
+}
+
+.support-btn:hover{
+background:#dc2626
+}
+
+/* Support Modal */
+.support-modal{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.6);
+z-index:1000;
+align-items:center;
+justify-content:center
+}
+
+.support-content{
+background:#111827;
+color:#e5e7eb;
+padding:25px;
+border-radius:16px;
+max-width:400px;
+width:90%;
+text-align:center
+}
+
+.support-content h3{
+margin-top:0;
+color:#ef4444
+}
+
+.support-content p{
+line-height:1.8;
+font-size:15px
+}
+
+.close-btn{
+margin-top:15px;
+background:#ef4444;
+border:none;
+padding:10px 18px;
+border-radius:10px;
+color:white;
+cursor:pointer
+}
+</style>
+</head>
+
+<body>
+<div class="support-btn" onclick="openSupport()">
+Support
+</div>
+<header>
+<h2>🔥 Fire Protection – Consultant Pre-Design Tool</h2>
+</header>
+
+<div class="container">
+
+<div class="card">
+<div class="grid">
+
+<input id="area" placeholder="المساحة m²">
+<input id="height" placeholder="الارتفاع m">
+
+<select id="hazard">
+<option value="light">Light Hazard</option>
+<option value="oh1">OH-1</option>
+<option value="oh2">OH-2</option>
+<option value="eh1">EH-1</option>
+<option value="eh2">EH-2</option>
+</select>
+
+<select id="sprinkler">
+<option value="yes">Sprinklered</option>
+<option value="no">Non-Sprinklered</option>
+</select>
+
+<select id="standpipe">
+<option value="none">No Standpipe</option>
+<option value="1">Class I</option>
+<option value="2">Class II</option>
+<option value="3">Class III</option>
+</select>
+
+<select id="standpipeRisers">
+<option value="4">4 Risers</option>
+<option value="3">3 Risers</option>
+<option value="2">2 Risers</option>
+<option value="1H">1 Riser – أفقي</option>
+<option value="1V">1 Riser – رأسي</option>
+</select>
+
+</div>
+
+<button onclick="calculate()">احسب</button>
+</div>
+
+<div id="output" class="result"></div>
+
+<footer class="footer">
+©2026 Designed by Ahmed Shaaban
+
+</footer>
+
+</div>
+
+<script>
+function calculate(){
+
+let area = +document.getElementById("area").value;
+let height = +document.getElementById("height").value;
+let hazard = document.getElementById("hazard").value;
+let sprinklered = document.getElementById("sprinkler").value==="yes";
+let standpipe = document.getElementById("standpipe").value;
+let riserInput = document.getElementById("standpipeRisers").value;
+
+/* Static Pressure */
+let staticP = height * 3.28 * 0.433;
+
+/* Friction */
+let frictionBar = 0;
+if(area <= 650 || height <= 7) frictionBar = 1;
+else if(area <= 1000 || height <= 12) frictionBar = 2;
+else if(area <= 1500 || height <= 46) frictionBar = 3;
+else frictionBar = 4;
+let friction = frictionBar * 14.5;
+
+/* Sprinkler */
+let density={light:0.1,oh1:0.15,oh2:0.2,eh1:0.3,eh2:0.4};
+let designArea = hazard.includes("eh") ? 2500 : 1500;
+let Qspr = sprinklered ? density[hazard] * designArea : 0;
+let Pspr = sprinklered ? staticP + 15 + friction : 0;
+
+/* Standpipe */
+let Qhose = 0;
+let Phose = 0;
+let risers = [];
+let area_ft2 = area * 10.764;
+
+/* Class II */
+if(standpipe === "2"){
+  Qspr += 100;
+  Pspr = staticP + 65 + friction;
+}
+
+/* Class I & III */
+if(standpipe === "1" || standpipe === "3"){
+
+  if(riserInput === "1H"){
+    risers = [250,250,250];
+    Qhose = 750;
+    Phose = staticP + 100 + friction;
+  }
+  else if(riserInput === "1V"){
+    risers = [250,250];
+    Qhose = 500;
+    Phose = staticP + 100 + friction;
+  }
+  else{
+    let count = +riserInput;
+    let baseRisers = [];
+
+    if(area_ft2 < 8000){
+      baseRisers = sprinklered
+        ? [500,250,250]
+        : [500,250,250,250];
+    }else{
+      baseRisers = sprinklered
+        ? [500,500]
+        : [500,500,250];
+    }
+
+    risers = baseRisers.slice(0, count);
+    Qhose = risers.reduce((a,b)=>a+b,0);
+    Phose = staticP + 100 + friction;
+  }
+}
+
+/* Governing */
+let Qpump = Math.max(Qspr,Qhose);
+let Hpump = Math.max(Pspr,Phose);
+
+document.getElementById("output").innerHTML = `
+<b>Sprinkler System</b><br>
+Q = ${Qspr.toFixed(0)} GPM<br>
+P = ${Pspr.toFixed(0)} psi<br><hr>
+
+<b>Hose / Standpipe</b><br>
+Riser Allocation: ${risers.join(" + ") || "Class II Only"}<br>
+Q = ${Qhose} GPM<br>
+P = ${Phose.toFixed(0)} psi<br><hr>
+
+<b>🔥 Fire Pump</b><br>
+Flow = ${Qpump} GPM<br>
+Pressure = ${Hpump.toFixed(0)} psi
+`;
+}
+function openSupport(){
+document.getElementById("supportModal").style.display="flex";
+}
+
+function closeSupport(){
+document.getElementById("supportModal").style.display="none";
+}
+</script>
+<div class="support-modal" id="supportModal">
+  <div class="support-content">
+    <h3>Support | الدعم الفني</h3>
+
+    <p>
+      إذا كان هناك أي خطأ أو إضافة يرجى التواصل<br>
+      If there is any issue or suggestion, please contact
+    </p>
+
+    <p>
+      📞 +966836132127<br>
+      ✉️ ahmedshabanmail@gmail.com
+    </p>
+
+    <button class="close-btn" onclick="closeSupport()">إغلاق | Close</button>
+  </div>
+</div>
+</body>
+</html>
